@@ -1,0 +1,44 @@
+name: levelup_app
+description: "LevelUp - همراه هوشمند شما برای ساخت عادت‌های سالم، فستینگ، تغذیه و تمرینات ورزشی"
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.5.1
+
+  # Local database (offline-first)
+  drift: ^2.19.0
+  sqlite3_flutter_libs: ^0.5.24
+  path_provider: ^2.1.3
+  path: ^1.9.0
+
+  # Cloud backend (auth, sync, storage)
+  supabase_flutter: ^2.5.6
+
+  # UI helpers
+  fl_chart: ^0.68.0            # نمودار وزن، پیشرفت، کالری
+  percent_indicator: ^4.2.3    # حلقه‌های درصد (فستینگ، ماکروها)
+  table_calendar: ^3.1.2       # تقویم عادت‌ها / تاریخچه
+  intl: ^0.19.0                # تاریخ شمسی و فرمت اعداد
+  shamsi_date: ^1.1.0          # تبدیل تاریخ میلادی/شمسی
+  cupertino_icons: ^1.0.8
+
+  # Notifications (یادآوری هوشمند)
+  flutter_local_notifications: ^17.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  drift_dev: ^2.19.0
+  build_runner: ^2.4.9
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
