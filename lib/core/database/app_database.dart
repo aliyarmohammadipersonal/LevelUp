@@ -10,7 +10,7 @@ class FastingSessions extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get startTime => dateTime()();
   DateTimeColumn get plannedEndTime => dateTime()();
-  DateTimeColumn? get actualEndTime => dateTime().nullable()();
+  DateTimeColumn get actualEndTime => dateTime().nullable()();
   TextColumn get protocol => text().withDefault(const Constant('16:8'))(); // 16:8, 18:6, 20:4, ...
   BoolColumn get isActive => boolean().withDefault(const Constant(false))();
 }
@@ -22,7 +22,7 @@ class Habits extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text()();
   TextColumn get icon => text().withDefault(const Constant('star'))();
-  TextColumn get frequency => text().withDefault(const Constant('daily')); // daily, weekly, custom
+  TextColumn get frequency => text().withDefault(const Constant('daily'))(); // daily, weekly, custom
   IntColumn get targetPerDay => integer().withDefault(const Constant(1))(); // مثلا ۸ لیوان آب
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();

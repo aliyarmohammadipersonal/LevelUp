@@ -1,0 +1,4 @@
+# Copy this file to android/local.properties (which is gitignored) and set your own paths.
+# flutter.sdk should point at your local Flutter SDK installation.
+sdk.dir=/path/to/your/Android/sdk
+flutter.sdk=/path/to/your/flutter
