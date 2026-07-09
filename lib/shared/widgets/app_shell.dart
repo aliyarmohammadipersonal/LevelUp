@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
 import '../fasting/fasting_screen.dart';
 import '../habits/habits_screen.dart';
 import '../workout/workout_screen.dart';
