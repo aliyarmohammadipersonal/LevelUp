@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import '../fasting/fasting_screen.dart';
-import '../habits/habits_screen.dart';
-import '../workout/workout_screen.dart';
-import '../nutrition/nutrition_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -14,17 +10,19 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
-  final _screens = const [
-    FastingScreen(),
-    HabitsScreen(),
-    WorkoutScreen(),
-    NutritionScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      body: IndexedStack(index: _index, children: [
+        // فستینگ
+        _buildPlaceholder('فستینگ'),
+        // عادت‌ها
+        _buildPlaceholder('عادت‌ها'),
+        // تمرین
+        _buildPlaceholder('تمرین'),
+        // تغذیه
+        _buildPlaceholder('تغذیه'),
+      ]),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _index,
@@ -35,6 +33,15 @@ class _AppShellState extends State<AppShell> {
           BottomNavigationBarItem(icon: Icon(Icons.fitness_center), label: 'تمرین'),
           BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu), label: 'تغذیه'),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder(String label) {
+    return Center(
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
       ),
     );
   }
