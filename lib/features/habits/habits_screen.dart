@@ -14,6 +14,7 @@ class HabitsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('عادت‌ها')),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'add-habit-fab',
         backgroundColor: AppColors.primary,
         onPressed: () => _showAddHabitDialog(context, notifier),
         child: const Icon(Icons.add),

@@ -31,6 +31,7 @@ class WeightScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'add-weight-fab',
         onPressed: () => _showWeightDialog(context, notifier),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,

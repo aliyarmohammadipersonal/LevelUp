@@ -18,6 +18,7 @@ class NutritionScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('تغذیه')),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'add-meal-fab',
         backgroundColor: AppColors.primary,
         onPressed: () => _showAddMealDialog(context, notifier),
         child: const Icon(Icons.add),
