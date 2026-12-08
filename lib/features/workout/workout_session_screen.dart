@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart' show WorkoutSetLog;
@@ -130,6 +131,7 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
                         plannedReps: exercise.reps,
                         plannedWeightKg: exercise.weightKg,
                         savedSet: setFor(exercise.id, setNumber),
+                        onRest: _showRestTimer,
                         onSave: (reps, weightKg) => ref
                             .read(workoutProvider.notifier)
                             .recordSet(
@@ -163,6 +165,13 @@ class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showRestTimer() {
+    showDialog<void>(
+      context: context,
+      builder: (_) => const _RestTimerDialog(),
     );
   }
 
@@ -243,6 +252,7 @@ class _SetLogRow extends StatefulWidget {
   final int plannedReps;
   final double plannedWeightKg;
   final WorkoutSetLog? savedSet;
+  final VoidCallback onRest;
   final Future<void> Function(int reps, double weightKg) onSave;
 
   const _SetLogRow({
@@ -251,6 +261,7 @@ class _SetLogRow extends StatefulWidget {
     required this.plannedReps,
     required this.plannedWeightKg,
     required this.savedSet,
+    required this.onRest,
     required this.onSave,
   });
 
@@ -402,6 +413,21 @@ class _SetLogRowState extends State<_SetLogRow> {
               ),
             ],
           ),
+          if (saved) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: widget.onRest,
+                icon: const Icon(Icons.timer_outlined, size: 16),
+                label: const Text('استراحت ۹۰ ثانیه'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.muted,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 5),
             Align(
@@ -414,6 +440,116 @@ class _SetLogRowState extends State<_SetLogRow> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _RestTimerDialog extends StatefulWidget {
+  const _RestTimerDialog();
+
+  @override
+  State<_RestTimerDialog> createState() => _RestTimerDialogState();
+}
+
+class _RestTimerDialogState extends State<_RestTimerDialog> {
+  static const _presets = [60, 90, 120];
+  Timer? _timer;
+  int _durationSeconds = 90;
+  int _remainingSeconds = 90;
+  bool _isRunning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  void _start() {
+    if (_remainingSeconds <= 0) {
+      setState(() => _remainingSeconds = _durationSeconds);
+    }
+    _timer?.cancel();
+    setState(() => _isRunning = true);
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remainingSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _remainingSeconds = 0;
+          _isRunning = false;
+        });
+      } else {
+        setState(() => _remainingSeconds--);
+      }
+    });
+  }
+
+  void _pause() {
+    _timer?.cancel();
+    setState(() => _isRunning = false);
+  }
+
+  void _selectPreset(int seconds) {
+    _timer?.cancel();
+    setState(() {
+      _durationSeconds = seconds;
+      _remainingSeconds = seconds;
+      _isRunning = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return AlertDialog(
+      title: const Text('استراحت بین ست‌ها'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${_faDigits(minutes)}:${_faDigits(seconds)}',
+            style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            children: [
+              for (final preset in _presets)
+                ChoiceChip(
+                  label: Text(
+                    preset == 90
+                        ? '۹۰ ثانیه'
+                        : '${_faDigits((preset ~/ 60).toString())} دقیقه',
+                  ),
+                  selected: _durationSeconds == preset,
+                  onSelected: (_) => _selectPreset(preset),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FilledButton.icon(
+            onPressed: _isRunning ? _pause : _start,
+            icon: Icon(_isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded),
+            label: Text(_isRunning ? 'مکث' : _remainingSeconds == 0 ? 'شروع دوباره' : 'ادامه'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('بستن'),
+        ),
+      ],
     );
   }
 }

@@ -49,5 +49,12 @@ void main() {
     expect(notifier.state.activeSession!.sets.single.weightKg, 52.5);
     expect(notifier.state.plans.single.exercises.single.reps, 8);
     expect(notifier.state.plans.single.exercises.single.weightKg, 50);
+
+    await tester.tap(find.text('استراحت ۹۰ ثانیه').first);
+    await tester.pump();
+    expect(find.text('استراحت بین ست‌ها'), findsOneWidget);
+    expect(find.text('۰۱:۳۰'), findsOneWidget);
+    await tester.tap(find.text('بستن'));
+    await tester.pump();
   });
 }
