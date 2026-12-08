@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'shared/widgets/app_shell.dart';
@@ -17,7 +16,7 @@ class LevelUpApp extends StatelessWidget {
     return MaterialApp(
       title: 'LevelUp',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.dark,
       // اپ به‌صورت راست‌به‌چپ (فارسی) نمایش داده می‌شود
       locale: const Locale('fa', 'IR'),
       builder: (context, child) => Directionality(

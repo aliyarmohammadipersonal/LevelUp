@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import '../../core/theme/app_theme.dart';
 import 'nutrition_provider.dart';
-
-const int _dailyCalorieGoal = 2000; // بعداً از پروفایل کاربر خوانده می‌شود
+import '../weight/weight_provider.dart';
 
 class NutritionScreen extends ConsumerWidget {
   const NutritionScreen({super.key});
@@ -13,11 +12,13 @@ class NutritionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(nutritionProvider);
     final notifier = ref.read(nutritionProvider.notifier);
-    final calPercent = (day.totalCalories / _dailyCalorieGoal).clamp(0, 1).toDouble();
+    final dailyCalorieGoal = ref.watch(weightTrackerProvider.select((state) => state.profile?.dailyCalorieGoal ?? 2000));
+    final calPercent = (day.totalCalories / dailyCalorieGoal).clamp(0, 1).toDouble();
 
     return Scaffold(
       appBar: AppBar(title: const Text('تغذیه')),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'add-meal-fab',
         backgroundColor: AppColors.primary,
         onPressed: () => _showAddMealDialog(context, notifier),
         child: const Icon(Icons.add),
@@ -38,7 +39,7 @@ class NutritionScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('${day.totalCalories}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                  Text('از $_dailyCalorieGoal کالری', style: const TextStyle(color: Colors.grey)),
+                  Text('از $dailyCalorieGoal کالری', style: const TextStyle(color: AppColors.muted)),
                 ],
               ),
             ),
@@ -58,7 +59,7 @@ class NutritionScreen extends ConsumerWidget {
           if (day.meals.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
-              child: Text('هنوز وعده‌ای ثبت نشده.', style: TextStyle(color: Colors.grey)),
+              child: Text('هنوز وعده‌ای ثبت نشده.', style: TextStyle(color: AppColors.muted)),
             )
           else
             ...day.meals.map((m) => Card(
@@ -148,7 +149,7 @@ class _MacroChip extends StatelessWidget {
         CircleAvatar(radius: 6, backgroundColor: color),
         const SizedBox(height: 6),
         Text('${value.toStringAsFixed(0)}g', style: const TextStyle(fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
       ],
     );
   }

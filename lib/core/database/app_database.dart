@@ -63,6 +63,17 @@ class WorkoutLogs extends Table {
   IntColumn get durationMinutes => integer().nullable()();
 }
 
+/// Actual sets performed during a workout session (separate from plan targets).
+class WorkoutSetLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get workoutLogId => integer().references(WorkoutLogs, #id)();
+  IntColumn get exerciseId => integer().references(Exercises, #id)();
+  IntColumn get setNumber => integer()();
+  IntColumn get reps => integer()();
+  RealColumn get weightKg => real()();
+  DateTimeColumn get completedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 // ---------------------------------------------------------------------------
 // تغذیه
 // ---------------------------------------------------------------------------
@@ -103,13 +114,22 @@ class WeightLogs extends Table {
   WorkoutPlans,
   Exercises,
   WorkoutLogs,
+  WorkoutSetLogs,
   Meals,
   UserProfiles,
   WeightLogs,
 ])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.createTable(workoutSetLogs);
+        },
+      );
 }

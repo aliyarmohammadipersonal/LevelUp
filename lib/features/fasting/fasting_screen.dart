@@ -45,7 +45,7 @@ class FastingScreen extends ConsumerWidget {
                           : fastingState.remaining),
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                     ),
-                    const Text('زمان باقی‌مانده', style: TextStyle(color: Colors.grey)),
+                    const Text('زمان باقی‌مانده', style: TextStyle(color: AppColors.muted)),
                   ],
                 ),
                 progressColor: AppColors.primary,
@@ -65,7 +65,7 @@ class FastingScreen extends ConsumerWidget {
               const SizedBox(height: 40),
               const Icon(Icons.timer_outlined, size: 90, color: AppColors.primary),
               const SizedBox(height: 16),
-              const Text('فست فعالی وجود ندارد', style: TextStyle(fontSize: 16, color: Colors.grey)),
+              const Text('فست فعالی وجود ندارد', style: TextStyle(fontSize: 16, color: AppColors.muted)),
               const SizedBox(height: 24),
               Wrap(
                 spacing: 12,

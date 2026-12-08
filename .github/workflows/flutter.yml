@@ -2,8 +2,7 @@ name: Build LevelUp APK
 
 on:
   push:
-    branches:
-      - main
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -14,6 +13,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -29,15 +34,92 @@ jobs:
         run: flutter pub get
 
       - name: Generate code
-        run: flutter pub run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Analyze project
-        run: flutter analyze
+        id: analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --machine > analyze-output.txt 2>&1
+          analyze_status=$?
+          cat analyze-output.txt
+          python3 - <<'PY'
+          from pathlib import Path
+
+          for raw in Path('analyze-output.txt').read_text().splitlines():
+              parts = raw.split('|', 8)
+              if len(parts) < 8 or parts[0] not in {'ERROR', 'WARNING', 'INFO'}:
+                  continue
+              severity, _, code, file_path, line, column, _, message = parts[:8]
+              level = {'ERROR': 'error', 'WARNING': 'warning', 'INFO': 'notice'}[severity]
+              message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::{level} file={file_path},line={line},col={column},title={code}::{message}')
+          PY
+          if [ "$analyze_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          text = Path('analyze-output.txt').read_text()[-40000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Flutter analyze raw output::{text}')
+          PY
+          fi
+          exit "$analyze_status"
+
+      - name: Run tests
+        id: tests
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > test-output.txt 2>&1
+          test_status=$?
+          cat test-output.txt
+          if [ "$test_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          text = Path('test-output.txt').read_text()[-50000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Flutter test output::{text}')
+          PY
+          fi
+          exit "$test_status"
 
       - name: Build APK
-        run: flutter build apk --release
+        id: apk
+        shell: bash
+        run: |
+          set +e
+          flutter build apk --release --verbose > apk-output.txt 2>&1
+          apk_status=$?
+          cat apk-output.txt
+          if [ "$apk_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          lines = Path('apk-output.txt').read_text().splitlines()
+          diagnostic_lines = []
+          for index, line in enumerate(lines):
+              if '* What went wrong:' in line:
+                  diagnostic_lines.extend(lines[index:index + 40])
+              elif '* Exception is:' in line:
+                  diagnostic_lines.extend(lines[index:index + 80])
+              elif 'Caused by:' in line:
+                  diagnostic_lines.extend(lines[index:index + 4])
+          seen = set()
+          for line in diagnostic_lines:
+              if line in seen:
+                  continue
+              seen.add(line)
+              message = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title=APK build diagnostic::{message}')
+          PY
+          fi
+          exit "$apk_status"
 
       - name: Upload APK
+        if: always() && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: LevelUp-release.apk
