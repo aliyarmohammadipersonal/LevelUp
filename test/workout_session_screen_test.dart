@@ -37,7 +37,8 @@ void main() {
 
     final repsField = tester.widgetList<TextField>(find.byType(TextField)).first;
     repsField.controller!.text = '۷';
-    final weightField = tester.widgetList<TextField>(find.byType(TextField)).last;
+    final weightField =
+        tester.widgetList<TextField>(find.byType(TextField)).elementAt(1);
     weightField.controller!.text = '۵۲٫۵';
 
     await tester.tap(find.byTooltip('ثبت ست').first);
