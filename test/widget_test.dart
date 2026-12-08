@@ -35,6 +35,7 @@ void main() {
       expect(find.descendant(of: navigation, matching: find.text(label)), findsOneWidget);
     }
 
+    await tester.scrollUntilVisible(find.text('مدیریت وزن'), 250, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('مدیریت وزن'));
     await tester.pumpAndSettle();
     expect(find.text('روند وزن'), findsOneWidget);

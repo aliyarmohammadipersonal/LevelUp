@@ -86,9 +86,14 @@ jobs:
             python3 - <<'PY'
           from pathlib import Path
 
-          text = Path('apk-output.txt').read_text()[-50000:]
-          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-          print(f'::error title=APK build output::{text}')
+          lines = Path('apk-output.txt').read_text().splitlines()
+          diagnostic_lines = []
+          for index, line in enumerate(lines):
+              if any(marker in line for marker in ('FAILURE:', '* What went wrong:', '* Exception is:', 'Caused by:', 'Could not', 'Error:', 'Exception:')):
+                  diagnostic_lines.extend(lines[index:index + (6 if '* What went wrong:' in line else 1)])
+          for line in diagnostic_lines[-30:]:
+              message = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::error title=APK build diagnostic::{message}')
           PY
           fi
           exit "$apk_status"
