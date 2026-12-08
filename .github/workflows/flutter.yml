@@ -79,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          flutter build apk --release > apk-output.txt 2>&1
+          flutter build apk --release --verbose > apk-output.txt 2>&1
           apk_status=$?
           cat apk-output.txt
           if [ "$apk_status" -ne 0 ]; then
