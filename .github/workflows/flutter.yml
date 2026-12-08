@@ -56,6 +56,15 @@ jobs:
               message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print(f'::{level} file={file_path},line={line},col={column},title={code}::{message}')
           PY
+          if [ "$analyze_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          text = Path('analyze-output.txt').read_text()[-40000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Flutter analyze raw output::{text}')
+          PY
+          fi
           exit "$analyze_status"
 
       - name: Run tests
