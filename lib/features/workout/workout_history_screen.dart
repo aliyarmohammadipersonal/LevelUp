@@ -126,7 +126,7 @@ class _PersonalRecordsPanel extends StatelessWidget {
           ),
           const SizedBox(height: 11),
           SizedBox(
-            height: 124,
+            height: 150,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: records.length,
