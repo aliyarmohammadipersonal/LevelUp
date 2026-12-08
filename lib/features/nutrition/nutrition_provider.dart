@@ -53,9 +53,10 @@ class NutritionNotifier extends StateNotifier<NutritionDay> {
     double carbsG = 0,
     double fatG = 0,
   }) async {
+    _validateMeal(name, mealType, calories, proteinG, carbsG, fatG);
     await db.into(db.meals).insert(
           MealsCompanion.insert(
-            name: name,
+            name: name.trim(),
             mealType: mealType,
             date: DateTime.now(),
             calories: calories,
@@ -65,6 +66,47 @@ class NutritionNotifier extends StateNotifier<NutritionDay> {
           ),
         );
     await _load();
+  }
+
+  Future<void> updateMeal({
+    required int id,
+    required String name,
+    required String mealType,
+    required int calories,
+    double proteinG = 0,
+    double carbsG = 0,
+    double fatG = 0,
+  }) async {
+    _validateMeal(name, mealType, calories, proteinG, carbsG, fatG);
+    final updated = await (db.update(db.meals)..where((meal) => meal.id.equals(id)))
+        .write(MealsCompanion(
+      name: Value(name.trim()),
+      mealType: Value(mealType),
+      calories: Value(calories),
+      proteinG: Value(proteinG),
+      carbsG: Value(carbsG),
+      fatG: Value(fatG),
+    ));
+    if (updated == 0) throw StateError('وعده‌ی انتخاب‌شده پیدا نشد.');
+    await _load();
+  }
+
+  void _validateMeal(
+    String name,
+    String mealType,
+    int calories,
+    double proteinG,
+    double carbsG,
+    double fatG,
+  ) {
+    const validTypes = {'breakfast', 'lunch', 'dinner', 'snack'};
+    final macros = [proteinG, carbsG, fatG];
+    if (name.trim().isEmpty ||
+        !validTypes.contains(mealType) ||
+        calories < 0 || calories > 10000 ||
+        macros.any((value) => !value.isFinite || value < 0 || value > 1000)) {
+      throw ArgumentError('اطلاعات وعده معتبر نیست.');
+    }
   }
 
   Future<void> deleteMeal(int id) async {
