@@ -56,12 +56,42 @@ jobs:
       - name: Run tests
         id: tests
         continue-on-error: true
-        run: flutter test
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > test-output.txt 2>&1
+          test_status=$?
+          cat test-output.txt
+          if [ "$test_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          text = Path('test-output.txt').read_text()[-50000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Flutter test output::{text}')
+          PY
+          fi
+          exit "$test_status"
 
       - name: Build APK
         id: apk
         continue-on-error: true
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          set +e
+          flutter build apk --release > apk-output.txt 2>&1
+          apk_status=$?
+          cat apk-output.txt
+          if [ "$apk_status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          text = Path('apk-output.txt').read_text()[-50000:]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=APK build output::{text}')
+          PY
+          fi
+          exit "$apk_status"
 
       - name: Upload APK
         if: always() && steps.apk.outcome == 'success'
