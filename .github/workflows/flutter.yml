@@ -95,10 +95,17 @@ jobs:
           lines = Path('apk-output.txt').read_text().splitlines()
           diagnostic_lines = []
           for index, line in enumerate(lines):
-              if any(marker in line for marker in ('FAILURE:', '* What went wrong:', '* Exception is:', 'Caused by:', 'Could not', 'Error:', 'Exception:')):
-                  extra_lines = 35 if '* Exception is:' in line else 6 if '* What went wrong:' in line else 1
-                  diagnostic_lines.extend(lines[index:index + extra_lines])
-          for line in diagnostic_lines[-30:]:
+              if '* What went wrong:' in line:
+                  diagnostic_lines.extend(lines[index:index + 8])
+              elif '* Exception is:' in line:
+                  diagnostic_lines.extend(lines[index:index + 80])
+              elif 'Caused by:' in line:
+                  diagnostic_lines.extend(lines[index:index + 4])
+          seen = set()
+          for line in diagnostic_lines:
+              if line in seen:
+                  continue
+              seen.add(line)
               message = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
               print(f'::error title=APK build diagnostic::{message}')
           PY
