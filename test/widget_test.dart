@@ -30,8 +30,14 @@ void main() {
     expect(find.text('سلام، قهرمان!'), findsOneWidget);
     expect(find.text('برنامه‌های تمرینی'), findsOneWidget);
     expect(find.text('تحرکت در هفته'), findsOneWidget);
-    expect(find.text('نمای کلی امروز'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('نمای کلی امروز'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('نمای کلی امروز'), findsOneWidget);
 
     final navigation = find.byType(NavigationBar);
     for (final label in ['خانه', 'فستینگ', 'عادت‌ها', 'تمرین', 'تغذیه']) {
