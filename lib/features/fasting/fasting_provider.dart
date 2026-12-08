@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/database_provider.dart';
@@ -62,7 +62,16 @@ class FastingNotifier extends StateNotifier<FastingState> {
 
   /// شروع یک فست جدید با پروتکل انتخابی (مثلا 16:8)
   Future<void> startFast(String protocol) async {
-    final hours = fastingProtocols[protocol] ?? 16;
+    final hours = fastingProtocols[protocol];
+    if (hours == null) throw ArgumentError('پروتکل فست معتبر نیست.');
+    final existing = await (db.select(db.fastingSessions)
+          ..where((session) => session.isActive.equals(true))
+          ..orderBy([(session) => OrderingTerm.desc(session.startTime)]))
+        .get();
+    if (existing.isNotEmpty) {
+      _startTicking(existing.first);
+      throw StateError('یک فست فعال وجود دارد؛ ابتدا همان را پایان بده.');
+    }
     final now = DateTime.now();
     final id = await db.into(db.fastingSessions).insert(
           FastingSessionsCompanion.insert(
