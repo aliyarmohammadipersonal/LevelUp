@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 import '../../core/theme/app_theme.dart';
 import 'nutrition_provider.dart';
-
-const int _dailyCalorieGoal = 2000; // بعداً از پروفایل کاربر خوانده می‌شود
+import '../weight/weight_provider.dart';
 
 class NutritionScreen extends ConsumerWidget {
   const NutritionScreen({super.key});
@@ -13,7 +12,8 @@ class NutritionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(nutritionProvider);
     final notifier = ref.read(nutritionProvider.notifier);
-    final calPercent = (day.totalCalories / _dailyCalorieGoal).clamp(0, 1).toDouble();
+    final dailyCalorieGoal = ref.watch(weightTrackerProvider.select((state) => state.profile?.dailyCalorieGoal ?? 2000));
+    final calPercent = (day.totalCalories / dailyCalorieGoal).clamp(0, 1).toDouble();
 
     return Scaffold(
       appBar: AppBar(title: const Text('تغذیه')),
@@ -38,7 +38,7 @@ class NutritionScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text('${day.totalCalories}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                  Text('از $_dailyCalorieGoal کالری', style: const TextStyle(color: Colors.grey)),
+                  Text('از $dailyCalorieGoal کالری', style: const TextStyle(color: Colors.grey)),
                 ],
               ),
             ),

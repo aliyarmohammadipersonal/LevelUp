@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/database_provider.dart';
@@ -8,42 +8,79 @@ class WorkoutPlanWithExercises {
   final List<Exercise> exercises;
   final bool completedToday;
 
-  WorkoutPlanWithExercises({required this.plan, required this.exercises, required this.completedToday});
+  const WorkoutPlanWithExercises({required this.plan, required this.exercises, required this.completedToday});
 }
 
-class WorkoutNotifier extends StateNotifier<List<WorkoutPlanWithExercises>> {
+class WorkoutOverview {
+  final List<WorkoutPlanWithExercises> plans;
+  final Set<DateTime> completedDays;
+  final int sessionsLast7Days;
+  final bool isLoading;
+
+  const WorkoutOverview({
+    this.plans = const [],
+    this.completedDays = const {},
+    this.sessionsLast7Days = 0,
+    this.isLoading = true,
+  });
+
+  bool completedOn(DateTime date) => completedDays.contains(DateTime(date.year, date.month, date.day));
+}
+
+class WorkoutNotifier extends StateNotifier<WorkoutOverview> {
   final AppDatabase db;
 
-  WorkoutNotifier(this.db) : super([]) {
+  WorkoutNotifier(this.db) : super(const WorkoutOverview()) {
     _load();
   }
 
   Future<void> _load() async {
     final plans = await db.select(db.workoutPlans).get();
+    final logs = await (db.select(db.workoutLogs)..orderBy([(row) => OrderingTerm.desc(row.date)])).get();
     final today = DateTime.now();
-    final result = <WorkoutPlanWithExercises>[];
+    final todayDate = DateTime(today.year, today.month, today.day);
+    final sevenDaysAgo = todayDate.subtract(const Duration(days: 6));
+    final completedDays = <DateTime>{};
+    var sessionsLast7Days = 0;
 
+    for (final log in logs.where((item) => item.completed)) {
+      final logDate = DateTime(log.date.year, log.date.month, log.date.day);
+      if (!logDate.isBefore(sevenDaysAgo) && !logDate.isAfter(todayDate)) {
+        completedDays.add(logDate);
+        sessionsLast7Days++;
+      }
+    }
+
+    final result = <WorkoutPlanWithExercises>[];
     for (final plan in plans) {
       final exercises = await (db.select(db.exercises)
-            ..where((t) => t.workoutPlanId.equals(plan.id))
-            ..orderBy([(t) => OrderingTerm.asc(t.orderIndex)]))
+            ..where((row) => row.workoutPlanId.equals(plan.id))
+            ..orderBy([(row) => OrderingTerm.asc(row.orderIndex)]))
           .get();
 
-      final logs = await (db.select(db.workoutLogs)..where((t) => t.workoutPlanId.equals(plan.id))).get();
-      final completedToday = logs.any((l) =>
-          l.completed &&
-          l.date.year == today.year &&
-          l.date.month == today.month &&
-          l.date.day == today.day);
+      final completedToday = logs.any((log) {
+        final logDate = DateTime(log.date.year, log.date.month, log.date.day);
+        return log.workoutPlanId == plan.id && log.completed && logDate == todayDate;
+      });
 
       result.add(WorkoutPlanWithExercises(plan: plan, exercises: exercises, completedToday: completedToday));
     }
-    state = result;
+
+    state = WorkoutOverview(
+      plans: result,
+      completedDays: completedDays,
+      sessionsLast7Days: sessionsLast7Days,
+      isLoading: false,
+    );
   }
 
-  Future<int> createPlan(String title, String muscleGroups) async {
+  Future<int> createPlan(String title, String muscleGroups, {String? dayOfWeek}) async {
     final id = await db.into(db.workoutPlans).insert(
-          WorkoutPlansCompanion.insert(title: title, muscleGroups: muscleGroups),
+          WorkoutPlansCompanion.insert(
+            title: title,
+            muscleGroups: muscleGroups,
+            dayOfWeek: Value(dayOfWeek),
+          ),
         );
     await _load();
     return id;
@@ -76,7 +113,7 @@ class WorkoutNotifier extends StateNotifier<List<WorkoutPlanWithExercises>> {
   }
 }
 
-final workoutProvider = StateNotifierProvider<WorkoutNotifier, List<WorkoutPlanWithExercises>>((ref) {
+final workoutProvider = StateNotifierProvider<WorkoutNotifier, WorkoutOverview>((ref) {
   final db = ref.watch(databaseProvider);
   return WorkoutNotifier(db);
 });
