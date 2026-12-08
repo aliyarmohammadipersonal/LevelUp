@@ -36,6 +36,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('قدرتی'), findsOneWidget);
+    expect(find.text('بهترین رکوردها'), findsOneWidget);
+    expect(find.text('۴۲.۵ کیلوگرم'), findsOneWidget);
     expect(find.textContaining('۱ حرکت · ۱ ست'), findsOneWidget);
 
     await tester.tap(find.text('قدرتی'));

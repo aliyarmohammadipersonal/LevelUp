@@ -66,6 +66,8 @@ void main() {
     expect(notifier.state.history, hasLength(1));
     expect(notifier.state.history.single.sets, hasLength(1));
     expect(notifier.state.history.single.sets.single.reps, 10);
+    expect(notifier.state.personalRecords, hasLength(1));
+    expect(notifier.state.personalRecords.single.weightKg, 45);
   });
 
   test('only one unfinished workout session can exist at a time', () async {

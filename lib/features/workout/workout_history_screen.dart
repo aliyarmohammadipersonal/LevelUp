@@ -16,21 +16,30 @@ class WorkoutHistoryScreen extends ConsumerWidget {
           ? const Center(child: CircularProgressIndicator())
           : overview.history.isEmpty
               ? const _HistoryEmptyState()
-              : ListView.separated(
-                  padding: const EdgeInsets.all(18),
-                  itemCount: overview.history.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final entry = overview.history[index];
-                    return _HistoryCard(
-                      entry: entry,
-                      onTap: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => WorkoutHistoryDetailScreen(entry: entry),
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+                  children: [
+                    if (overview.personalRecords.isNotEmpty) ...[
+                      _PersonalRecordsPanel(records: overview.personalRecords),
+                      const SizedBox(height: 24),
+                    ],
+                    const Text(
+                      'جلسه‌های اخیر',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final entry in overview.history) ...[
+                      _HistoryCard(
+                        entry: entry,
+                        onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WorkoutHistoryDetailScreen(entry: entry),
+                          ),
                         ),
                       ),
-                    );
-                  },
+                      const SizedBox(height: 10),
+                    ],
+                  ],
                 ),
     );
   }
@@ -100,6 +109,62 @@ class WorkoutHistoryDetailScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PersonalRecordsPanel extends StatelessWidget {
+  final List<WorkoutPersonalRecord> records;
+
+  const _PersonalRecordsPanel({required this.records});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'بهترین رکوردها',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 11),
+          SizedBox(
+            height: 124,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: records.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 9),
+              itemBuilder: (context, index) {
+                final record = records[index];
+                return Container(
+                  width: 190,
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(record.exerciseName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 7),
+                      Text(
+                        record.weightKg == 0
+                            ? '${_faDigits(record.reps.toString())} تکرار'
+                            : '${_faDigits(record.weightKg.toStringAsFixed(1))} کیلوگرم',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                      ),
+                      if (record.weightKg > 0)
+                        Text('${_faDigits(record.reps.toString())} تکرار', style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+                      const SizedBox(height: 3),
+                      Text(_dateTime(record.achievedAt), style: const TextStyle(color: AppColors.muted, fontSize: 10)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
 }
 
 class _HistoryCard extends StatelessWidget {

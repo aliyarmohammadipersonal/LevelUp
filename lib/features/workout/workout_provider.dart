@@ -43,9 +43,26 @@ class WorkoutHistoryEntry {
   });
 }
 
+class WorkoutPersonalRecord {
+  final int exerciseId;
+  final String exerciseName;
+  final double weightKg;
+  final int reps;
+  final DateTime achievedAt;
+
+  const WorkoutPersonalRecord({
+    required this.exerciseId,
+    required this.exerciseName,
+    required this.weightKg,
+    required this.reps,
+    required this.achievedAt,
+  });
+}
+
 class WorkoutOverview {
   final List<WorkoutPlanWithExercises> plans;
   final List<WorkoutHistoryEntry> history;
+  final List<WorkoutPersonalRecord> personalRecords;
   final Set<DateTime> completedDays;
   final int sessionsLast7Days;
   final WorkoutSessionSnapshot? activeSession;
@@ -54,6 +71,7 @@ class WorkoutOverview {
   const WorkoutOverview({
     this.plans = const [],
     this.history = const [],
+    this.personalRecords = const [],
     this.completedDays = const {},
     this.sessionsLast7Days = 0,
     this.activeSession,
@@ -170,9 +188,40 @@ class WorkoutNotifier extends StateNotifier<WorkoutOverview> {
       }
     }
 
+    final allSetLogs = await db.select(db.workoutSetLogs).get();
+    final exercisesById = {
+      for (final workout in result)
+        for (final exercise in workout.exercises) exercise.id: exercise,
+    };
+    final completedSessionIds =
+        logs.where((log) => log.completed).map((log) => log.id).toSet();
+    final bestSetByExercise = <int, WorkoutSetLog>{};
+    for (final set in allSetLogs.where(
+      (set) => completedSessionIds.contains(set.workoutLogId),
+    )) {
+      final best = bestSetByExercise[set.exerciseId];
+      if (best == null ||
+          set.weightKg > best.weightKg ||
+          (set.weightKg == best.weightKg && set.reps > best.reps)) {
+        bestSetByExercise[set.exerciseId] = set;
+      }
+    }
+    final personalRecords = bestSetByExercise.entries
+        .where((entry) => exercisesById.containsKey(entry.key))
+        .map((entry) => WorkoutPersonalRecord(
+              exerciseId: entry.key,
+              exerciseName: exercisesById[entry.key]!.name,
+              weightKg: entry.value.weightKg,
+              reps: entry.value.reps,
+              achievedAt: entry.value.completedAt,
+            ))
+        .toList()
+      ..sort((a, b) => a.exerciseName.compareTo(b.exerciseName));
+
     state = WorkoutOverview(
       plans: result,
       history: history,
+      personalRecords: personalRecords,
       completedDays: completedDays,
       sessionsLast7Days: sessionsLast7Days,
       activeSession: activeSession,
