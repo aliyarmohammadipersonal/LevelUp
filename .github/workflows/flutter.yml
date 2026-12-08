@@ -96,7 +96,7 @@ jobs:
           diagnostic_lines = []
           for index, line in enumerate(lines):
               if '* What went wrong:' in line:
-                  diagnostic_lines.extend(lines[index:index + 8])
+                  diagnostic_lines.extend(lines[index:index + 40])
               elif '* Exception is:' in line:
                   diagnostic_lines.extend(lines[index:index + 80])
               elif 'Caused by:' in line:
