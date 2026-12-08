@@ -302,7 +302,7 @@ class _WeightChart extends StatelessWidget {
               color: AppColors.primary,
               barWidth: 3,
               dotData: const FlDotData(show: true),
-              belowBarData: BarAreaData(show: true, color: AppColors.primary.withOpacity(.10)),
+              belowBarData: BarAreaData(show: true, color: AppColors.primary.withValues(alpha: .10)),
             ),
           ],
         ),

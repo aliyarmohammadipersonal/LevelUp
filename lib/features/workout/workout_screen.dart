@@ -367,10 +367,27 @@ class _WeeklySummaryCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(color: _workoutCardAlt, borderRadius: BorderRadius.circular(19), border: Border.all(color: _workoutLine)),
         child: Row(children: [
-          Expanded(
+          const Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('جلسه‌های تکمیل‌شده', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)), const SizedBox(height: 3), const Text('در ۷ روز اخیر', style: TextStyle(color: _workoutMuted, fontSize: 10))]),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'جلسه‌های تکمیل‌شده',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    'در ۷ روز اخیر',
+                    style: TextStyle(color: _workoutMuted, fontSize: 10),
+                  ),
+                ],
+              ),
             ),
           ),
           Container(width: 1, height: 54, color: _workoutLine),
