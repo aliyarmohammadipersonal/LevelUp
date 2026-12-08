@@ -38,13 +38,11 @@ jobs:
 
       - name: Analyze project
         id: analyze
-        continue-on-error: true
         shell: bash
         run: |
           set +e
           flutter analyze --machine > analyze-output.txt 2>&1
           analyze_status=$?
-          echo "exit_code=$analyze_status" >> "$GITHUB_OUTPUT"
           cat analyze-output.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -62,13 +60,11 @@ jobs:
 
       - name: Run tests
         id: tests
-        continue-on-error: true
         shell: bash
         run: |
           set +e
           flutter test --reporter expanded > test-output.txt 2>&1
           test_status=$?
-          echo "exit_code=$test_status" >> "$GITHUB_OUTPUT"
           cat test-output.txt
           if [ "$test_status" -ne 0 ]; then
             python3 - <<'PY'
@@ -83,13 +79,11 @@ jobs:
 
       - name: Build APK
         id: apk
-        continue-on-error: true
         shell: bash
         run: |
           set +e
           flutter build apk --release --verbose > apk-output.txt 2>&1
           apk_status=$?
-          echo "exit_code=$apk_status" >> "$GITHUB_OUTPUT"
           cat apk-output.txt
           if [ "$apk_status" -ne 0 ]; then
             python3 - <<'PY'
@@ -121,11 +115,3 @@ jobs:
         with:
           name: LevelUp-release.apk
           path: build/app/outputs/flutter-apk/app-release.apk
-
-      - name: Report failed checks
-        if: always() && (steps.analyze.outputs.exit_code != '0' || steps.tests.outputs.exit_code != '0' || steps.apk.outputs.exit_code != '0')
-        run: |
-          echo "Analyze exit code: ${{ steps.analyze.outputs.exit_code }}"
-          echo "Tests exit code: ${{ steps.tests.outputs.exit_code }}"
-          echo "APK exit code: ${{ steps.apk.outputs.exit_code }}"
-          exit 1
