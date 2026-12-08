@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/database/app_database.dart' show WorkoutSetLog;
 import '../../core/theme/app_theme.dart';
 import 'workout_provider.dart';
 

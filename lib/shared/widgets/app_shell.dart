@@ -24,10 +24,6 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkTab = _index == 0 || _index == 3;
-    const darkAccent = Color(0xFFF4F1E8);
-    const darkAccentSoft = Color(0xFF292B30);
-    const darkMuted = Color(0xFF858991);
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: NavigationBarTheme(

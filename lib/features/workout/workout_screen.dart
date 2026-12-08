@@ -125,14 +125,14 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   ) async {
     try {
       final sessionId = await notifier.startSession(planId);
-      if (!mounted) return;
+      if (!context.mounted) return;
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (_) => WorkoutSessionScreen(sessionId: sessionId),
         ),
       );
     } on StateError catch (error) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error.message.toString())),
       );
