@@ -268,7 +268,7 @@ class _SummaryValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          Text(_faDigits(value), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
           const SizedBox(height: 3),
           Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 10)),
         ],
