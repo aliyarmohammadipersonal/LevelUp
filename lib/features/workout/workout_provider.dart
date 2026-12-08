@@ -29,8 +29,23 @@ class WorkoutSessionSnapshot {
   });
 }
 
+class WorkoutHistoryEntry {
+  final WorkoutLog log;
+  final String planTitle;
+  final List<Exercise> exercises;
+  final List<WorkoutSetLog> sets;
+
+  const WorkoutHistoryEntry({
+    required this.log,
+    required this.planTitle,
+    required this.exercises,
+    required this.sets,
+  });
+}
+
 class WorkoutOverview {
   final List<WorkoutPlanWithExercises> plans;
+  final List<WorkoutHistoryEntry> history;
   final Set<DateTime> completedDays;
   final int sessionsLast7Days;
   final WorkoutSessionSnapshot? activeSession;
@@ -38,6 +53,7 @@ class WorkoutOverview {
 
   const WorkoutOverview({
     this.plans = const [],
+    this.history = const [],
     this.completedDays = const {},
     this.sessionsLast7Days = 0,
     this.activeSession,
@@ -91,6 +107,43 @@ class WorkoutNotifier extends StateNotifier<WorkoutOverview> {
       ));
     }
 
+    final plansById = {for (final plan in plans) plan.id: plan};
+    final completedLogs = logs.where((item) => item.completed).take(100).toList();
+    final historyPlanIds = completedLogs.map((log) => log.workoutPlanId).toSet().toList();
+    final historyLogIds = completedLogs.map((log) => log.id).toList();
+    final historyExercises = historyPlanIds.isEmpty
+        ? <Exercise>[]
+        : await (db.select(db.exercises)
+              ..where((row) => row.workoutPlanId.isIn(historyPlanIds))
+              ..orderBy([(row) => OrderingTerm.asc(row.orderIndex)]))
+            .get();
+    final historySets = historyLogIds.isEmpty
+        ? <WorkoutSetLog>[]
+        : await (db.select(db.workoutSetLogs)
+              ..where((row) => row.workoutLogId.isIn(historyLogIds))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.workoutLogId),
+                (row) => OrderingTerm.asc(row.exerciseId),
+                (row) => OrderingTerm.asc(row.setNumber),
+              ]))
+            .get();
+    final exercisesByPlan = <int, List<Exercise>>{};
+    for (final exercise in historyExercises) {
+      exercisesByPlan.putIfAbsent(exercise.workoutPlanId, () => []).add(exercise);
+    }
+    final setsByLog = <int, List<WorkoutSetLog>>{};
+    for (final set in historySets) {
+      setsByLog.putIfAbsent(set.workoutLogId, () => []).add(set);
+    }
+    final history = completedLogs
+        .map((log) => WorkoutHistoryEntry(
+              log: log,
+              planTitle: plansById[log.workoutPlanId]?.title ?? 'برنامه‌ی تمرینی',
+              exercises: exercisesByPlan[log.workoutPlanId] ?? const <Exercise>[],
+              sets: setsByLog[log.id] ?? const <WorkoutSetLog>[],
+            ))
+        .toList();
+
     WorkoutSessionSnapshot? activeSession;
     final activeLogs = logs.where((log) => !log.completed).toList();
     if (activeLogs.isNotEmpty) {
@@ -119,6 +172,7 @@ class WorkoutNotifier extends StateNotifier<WorkoutOverview> {
 
     state = WorkoutOverview(
       plans: result,
+      history: history,
       completedDays: completedDays,
       sessionsLast7Days: sessionsLast7Days,
       activeSession: activeSession,

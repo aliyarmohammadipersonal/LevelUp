@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../weight/weight_provider.dart';
 import '../weight/weight_screen.dart';
 import 'workout_provider.dart';
+import 'workout_history_screen.dart';
 import 'workout_session_screen.dart';
 
 const _workoutBackground = AppColors.background;
@@ -42,6 +43,15 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
         titleSpacing: 22,
         title: const Text('تمرین‌ها', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.5)),
         actions: [
+          IconButton(
+            tooltip: 'تاریخچه‌ی تمرین',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const WorkoutHistoryScreen(),
+              ),
+            ),
+          ),
           PopupMenuButton<bool>(
             tooltip: 'مرتب‌سازی برنامه‌ها',
             color: _workoutCard,
