@@ -11,7 +11,6 @@ void main() {
     final database = AppDatabase(NativeDatabase.memory());
     final notifier = WorkoutNotifier(database);
     addTearDown(() async {
-      notifier.dispose();
       await database.close();
     });
 
