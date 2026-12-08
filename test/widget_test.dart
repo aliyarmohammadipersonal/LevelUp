@@ -28,6 +28,9 @@ void main() {
     await _pumpApp(tester);
 
     expect(find.text('سلام، قهرمان!'), findsOneWidget);
+    expect(find.text('برنامه‌های تمرینی'), findsOneWidget);
+    expect(find.text('تحرکت در هفته'), findsOneWidget);
+    expect(find.text('نمای کلی امروز'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
     final navigation = find.byType(NavigationBar);

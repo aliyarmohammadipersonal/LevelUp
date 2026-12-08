@@ -26,21 +26,24 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isWorkoutTab = _index == 3;
+    final isDarkTab = _index == 0 || _index == 3;
+    const darkAccent = Color(0xFFF4F1E8);
+    const darkAccentSoft = Color(0xFF292B30);
+    const darkMuted = Color(0xFF858991);
     return Scaffold(
       body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
-          backgroundColor: isWorkoutTab ? const Color(0xFF0B0B0D) : Colors.white,
-          indicatorColor: isWorkoutTab ? const Color(0xFF35353D) : AppColors.primarySoft,
+          backgroundColor: isDarkTab ? const Color(0xFF08090B) : Colors.white,
+          indicatorColor: isDarkTab ? darkAccentSoft : AppColors.primarySoft,
           iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-                color: isWorkoutTab
-                    ? (states.contains(WidgetState.selected) ? Colors.white : const Color(0xFF73737E))
+                color: isDarkTab
+                    ? (states.contains(WidgetState.selected) ? darkAccent : darkMuted)
                     : (states.contains(WidgetState.selected) ? AppColors.primary : const Color(0xFF94A3B8)),
               )),
           labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-                color: isWorkoutTab
-                    ? (states.contains(WidgetState.selected) ? Colors.white : const Color(0xFF73737E))
+                color: isDarkTab
+                    ? (states.contains(WidgetState.selected) ? darkAccent : darkMuted)
                     : (states.contains(WidgetState.selected) ? AppColors.primary : const Color(0xFF94A3B8)),
                 fontSize: 10,
                 fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.normal,
@@ -50,7 +53,7 @@ class _AppShellState extends State<AppShell> {
           height: 72,
           selectedIndex: _index,
           onDestinationSelected: (index) => setState(() => _index = index),
-          labelBehavior: isWorkoutTab ? NavigationDestinationLabelBehavior.alwaysHide : NavigationDestinationLabelBehavior.alwaysShow,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.grid_view_rounded), selectedIcon: Icon(Icons.grid_view_rounded), label: 'خانه'),
             NavigationDestination(icon: Icon(Icons.timer_outlined), selectedIcon: Icon(Icons.timer_rounded), label: 'فستینگ'),

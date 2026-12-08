@@ -1,121 +1,235 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../fasting/fasting_provider.dart';
+import '../habits/habits_provider.dart';
+import '../nutrition/nutrition_provider.dart';
+import '../weight/weight_provider.dart';
+import '../workout/workout_provider.dart';
 import 'weight_shortcut.dart';
 
-/// A polished dashboard mockup for the next product milestone.
-/// Values on this screen are illustrative; the feature tabs remain backed by
-/// the existing local database and can be wired into a unified dashboard later.
-class DashboardScreen extends StatelessWidget {
+const _ink = Color(0xFF08090B);
+const _surface = Color(0xFF111317);
+const _raised = Color(0xFF191C21);
+const _line = Color(0xFF2A2D33);
+const _accent = Color(0xFFF4F1E8);
+const _accentSoft = Color(0xFF292B30);
+const _white = Color(0xFFF4F1E8);
+const _muted = Color(0xFFA4A7AF);
+const _subtle = Color(0xFF858991);
+
+/// Home dashboard: all displayed values come from the current local providers.
+class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fasting = ref.watch(fastingProvider);
+    final habits = ref.watch(habitsProvider);
+    final nutrition = ref.watch(nutritionProvider);
+    final weight = ref.watch(weightTrackerProvider);
+    final workouts = ref.watch(workoutProvider);
+
+    final completedHabits = habits.where((item) => item.doneToday).length;
+    final profile = weight.profile;
+    final currentWeight = weight.latest?.weightKg ?? profile?.weightKg;
+    final weightDate = weight.latest?.date;
+    final calorieGoal = profile?.dailyCalorieGoal;
+    final completedWorkoutsToday =
+        workouts.plans.where((item) => item.completedToday).length;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
+      backgroundColor: _ink,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-            _TopBar(onProfileTap: () => _showProfile(context)),
-            const SizedBox(height: 25),
+            const _BrandHeader(),
+            const SizedBox(height: 26),
             const Text(
-              'یک قدم بهتر از دیروز ✨',
-              style: TextStyle(fontSize: 13, color: Color(0xFF7A8699), fontWeight: FontWeight.w500),
+              'یک قدم بهتر از دیروز',
+              style: TextStyle(
+                color: _muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 5),
-            const Text(
-              'سلام، قهرمان!',
-              style: TextStyle(fontSize: 27, height: 1.3, fontWeight: FontWeight.w800, color: AppColors.dark),
+            Text(
+              'سلام، ${_displayName(profile?.name)}!',
+              style: const TextStyle(
+                color: _white,
+                fontSize: 27,
+                height: 1.3,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            const SizedBox(height: 18),
-            const _DailyProgressCard(),
-            const SizedBox(height: 24),
-            const _SectionHeading(title: 'نمای کلی امروز', subtitle: 'چهار هدف کوچک، یک روز عالی'),
-            const SizedBox(height: 13),
-            const Row(
-              children: [
-                Expanded(child: _SummaryCard(icon: Icons.timer_outlined, title: 'فستینگ', value: '۱۲:۴۰', caption: 'از ۱۶ ساعت', color: Color(0xFF5378F6), progress: .79)),
-                SizedBox(width: 12),
-                Expanded(child: _SummaryCard(icon: Icons.local_fire_department_outlined, title: 'عادت‌ها', value: '۳ از ۵', caption: 'عادت تکمیل‌شده', color: Color(0xFFFF9F43), progress: .60)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Row(
-              children: [
-                Expanded(child: _SummaryCard(icon: Icons.fitness_center, title: 'تمرین', value: '۳۰ دقیقه', caption: 'تمرین قدرتی', color: Color(0xFF21B88A), progress: .65)),
-                SizedBox(width: 12),
-                Expanded(child: _SummaryCard(icon: Icons.restaurant_outlined, title: 'تغذیه', value: '۱٬۲۸۰', caption: 'از ۲٬۰۰۰ کالری', color: Color(0xFFEB6A9A), progress: .64)),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const _SectionHeading(title: 'برنامه‌ی امروز', subtitle: 'با ریتم خودت پیش برو'),
-            const SizedBox(height: 13),
-            const _ScheduleCard(),
-            const SizedBox(height: 12),
-            const WeightShortcut(),
             const SizedBox(height: 20),
-            const _MotivationCard(),
+            Row(
+              children: [
+                Expanded(
+                  child: _TopMetricCard(
+                    icon: Icons.fitness_center_rounded,
+                    value: _faDigits(workouts.plans.length.toString()),
+                    unit: 'برنامه',
+                    title: 'برنامه‌های تمرینی',
+                    caption: workouts.plans.isEmpty
+                        ? 'هنوز برنامه‌ای نساختی'
+                        : 'برای شروع آماده‌اند',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TopMetricCard(
+                    icon: Icons.monitor_weight_outlined,
+                    value: currentWeight == null
+                        ? '—'
+                        : _faDigits(currentWeight.toStringAsFixed(1)),
+                    unit: currentWeight == null ? '' : 'کیلوگرم',
+                    title: 'وزن بدن',
+                    caption: _relativeDate(weightDate),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _WorkoutWeekCard(
+              completedDays: workouts.completedDays,
+              sessions: workouts.sessionsLast7Days,
+            ),
+            const SizedBox(height: 12),
+            _WeeklySummaryCard(sessions: workouts.sessionsLast7Days),
+            const SizedBox(height: 25),
+            const _SectionHeading(
+              title: 'نمای کلی امروز',
+              subtitle: 'وضعیت واقعی ثبت‌های امروزت',
+            ),
+            const SizedBox(height: 13),
+            Row(
+              children: [
+                Expanded(
+                  child: _TodayCard(
+                    icon: Icons.timer_outlined,
+                    title: 'فستینگ',
+                    value: fasting.isFasting
+                        ? _formatDuration(fasting.remaining)
+                        : 'بدون فست',
+                    caption: fasting.isFasting
+                        ? 'باقی‌مانده · ${fasting.activeSession!.protocol}'
+                        : 'جلسه‌ی فعالی ثبت نیست',
+                    progress: fasting.isFasting ? fasting.progressPercent : null,
+                    accent: _accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TodayCard(
+                    icon: Icons.check_circle_outline_rounded,
+                    title: 'عادت‌ها',
+                    value: '${_faDigits(completedHabits.toString())} از ${_faDigits(habits.length.toString())}',
+                    caption: habits.isEmpty
+                        ? 'هنوز عادتی اضافه نشده'
+                        : 'عادت تکمیل‌شده‌ی امروز',
+                    progress: habits.isEmpty
+                        ? null
+                        : completedHabits / habits.length,
+                    accent: const Color(0xFFD2D4D8),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _TodayCard(
+                    icon: Icons.fitness_center_rounded,
+                    title: 'تمرین امروز',
+                    value: _faDigits(completedWorkoutsToday.toString()),
+                    caption: completedWorkoutsToday == 0
+                        ? 'جلسه‌ای تکمیل نشده'
+                        : 'برنامه‌ی تکمیل‌شده',
+                    progress: null,
+                    accent: _accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TodayCard(
+                    icon: Icons.restaurant_outlined,
+                    title: 'تغذیه',
+                    value: _faDigits(nutrition.totalCalories.toString()),
+                    unit: 'کیلوکالری',
+                    caption: calorieGoal == null
+                        ? 'هدف روزانه تنظیم نشده'
+                        : 'از ${_faDigits(calorieGoal.toString())} کیلوکالری',
+                    progress: calorieGoal == null || calorieGoal <= 0
+                        ? null
+                        : (nutrition.totalCalories / calorieGoal)
+                            .clamp(0, 1)
+                            .toDouble(),
+                    accent: const Color(0xFFB8BBC2),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _MacroSummary(
+              protein: nutrition.totalProtein,
+              carbs: nutrition.totalCarbs,
+              fat: nutrition.totalFat,
+            ),
+            const SizedBox(height: 14),
+            const WeightShortcut(),
           ],
-        ),
-      ),
-    );
-  }
-
-  void _showProfile(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(24, 8, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('پروفایل', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              SizedBox(height: 10),
-              Text('تنظیمات پروفایل و هدف‌های شخصی در نسخه‌ی بعدی اضافه می‌شود.', style: TextStyle(color: Color(0xFF718096))),
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  final VoidCallback onProfileTap;
-  const _TopBar({required this.onProfileTap});
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader();
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Container(
-          width: 43,
-          height: 43,
-          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 27),
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: _accentSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _accent.withValues(alpha: .22)),
+          ),
+          child: const Icon(Icons.bolt_rounded, color: _accent, size: 25),
         ),
-        const SizedBox(width: 10),
-        const Text('Level', style: TextStyle(color: AppColors.dark, fontSize: 20, fontWeight: FontWeight.w800)),
-        const Text('Up', style: TextStyle(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(width: 11),
+        const Text(
+          'Level',
+          style: TextStyle(color: _white, fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const Text(
+          'Up',
+          style: TextStyle(color: _accent, fontSize: 20, fontWeight: FontWeight.w800),
+        ),
         const Spacer(),
-        IconButton(
-          onPressed: () {},
-          tooltip: 'اعلان‌ها',
-          style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF526176)),
-          icon: const Icon(Icons.notifications_none_rounded),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: onProfileTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            width: 43,
-            height: 43,
-            decoration: BoxDecoration(color: const Color(0xFFE8EEFF), borderRadius: BorderRadius.circular(15)),
-            child: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          decoration: BoxDecoration(
+            color: _surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _line),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.circle, size: 7, color: Color(0xFFD2D4D8)),
+              SizedBox(width: 7),
+              Text(
+                'محلی و خصوصی',
+                style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w500),
+              ),
+            ],
           ),
         ),
       ],
@@ -123,17 +237,100 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _DailyProgressCard extends StatelessWidget {
-  const _DailyProgressCard();
+class _TopMetricCard extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String unit;
+  final String title;
+  final String caption;
+
+  const _TopMetricCard({
+    required this.icon,
+    required this.value,
+    required this.unit,
+    required this.title,
+    required this.caption,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      height: 166,
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF3269E8), Color(0xFF6497FF)], begin: Alignment.topRight, end: Alignment.bottomLeft),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Color(0x263B82F6), blurRadius: 22, offset: Offset(0, 10))],
+        color: const Color(0xFF202126),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: _line.withValues(alpha: .72)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: _subtle, size: 19),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _white,
+                    fontSize: 32,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.5,
+                  ),
+                ),
+              ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      unit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: _muted, fontSize: 11),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(title, style: const TextStyle(color: _white, fontSize: 13, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkoutWeekCard extends StatelessWidget {
+  final Set<DateTime> completedDays;
+  final int sessions;
+
+  const _WorkoutWeekCard({required this.completedDays, required this.sessions});
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final dates = List.generate(7, (index) {
+      final day = DateTime(today.year, today.month, today.day)
+          .subtract(Duration(days: 6 - index));
+      return day;
+    });
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(17, 16, 17, 15),
+      decoration: BoxDecoration(
+        color: const Color(0xFF202126),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(color: _line.withValues(alpha: .72)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,37 +341,115 @@ class _DailyProgressCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('دوشنبه، ۲۱ خرداد', style: TextStyle(color: Color(0xFFDCE8FF), fontSize: 12)),
-                    SizedBox(height: 8),
-                    Text('امروز عالی پیش رفتی!', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+                    Text('تحرکت در هفته', style: TextStyle(color: _white, fontSize: 15, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 3),
+                    Text('جلسه‌های ثبت‌شده در ۷ روز اخیر', style: TextStyle(color: _muted, fontSize: 10)),
                   ],
                 ),
               ),
-              SizedBox(
-                width: 62,
-                height: 62,
-                child: Stack(
-                  alignment: Alignment.center,
+              Text(
+                _faDigits('$sessions'),
+                style: const TextStyle(color: _accent, fontSize: 23, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: dates.map((date) {
+              final completed = completedDays.any((item) => _sameDay(item, date));
+              final isToday = _sameDay(date, today);
+              return Expanded(
+                child: Column(
                   children: [
-                    const CircularProgressIndicator(value: .72, strokeWidth: 5, backgroundColor: Color(0x55FFFFFF), valueColor: AlwaysStoppedAnimation(Colors.white)),
-                    const Text('۷۲٪', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+                    Text(
+                      _weekdayLetter(date.weekday),
+                      style: TextStyle(
+                        color: isToday ? _white : _subtle,
+                        fontSize: 10,
+                        fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: 31,
+                      height: 31,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: completed ? _accent : _raised,
+                        border: isToday && !completed
+                            ? Border.all(color: _accent, width: 1.4)
+                            : Border.all(color: _line.withValues(alpha: .7)),
+                      ),
+                      child: completed
+                          ? const Icon(Icons.check_rounded, color: _ink, size: 17)
+                          : Text(
+                              _faDigits('${date.day}'),
+                              style: const TextStyle(color: _muted, fontSize: 9),
+                            ),
+                    ),
+                    const SizedBox(height: 5),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: completed ? _accent : Colors.transparent,
+                      ),
+                    ),
                   ],
                 ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeeklySummaryCard extends StatelessWidget {
+  final int sessions;
+  const _WeeklySummaryCard({required this.sessions});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _line),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('جلسه‌های تکمیل‌شده', style: TextStyle(color: _white, fontSize: 13, fontWeight: FontWeight.w700)),
+                  SizedBox(height: 3),
+                  Text('در ۷ روز اخیر', style: TextStyle(color: _muted, fontSize: 10)),
+                ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 20),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: const LinearProgressIndicator(value: .72, minHeight: 7, backgroundColor: Color(0x45FFFFFF), valueColor: AlwaysStoppedAnimation(Colors.white)),
+          Container(width: 1, height: 54, color: _line),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(_faDigits('$sessions'), style: const TextStyle(color: _white, fontSize: 31, height: 1, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 6),
+                const Padding(padding: EdgeInsets.only(bottom: 3), child: Text('جلسه', style: TextStyle(color: _muted, fontSize: 12))),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          const Row(
-            children: [
-              Text('۳ هدف از ۴ هدف انجام شده', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-              Spacer(),
-              Icon(Icons.arrow_back_rounded, size: 17, color: Colors.white),
-            ],
+          const Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: Icon(Icons.query_stats_rounded, color: _subtle, size: 19),
           ),
         ],
       ),
@@ -189,125 +464,186 @@ class _SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.dark)),
-              const SizedBox(height: 3),
-              Text(subtitle, style: const TextStyle(fontSize: 11, color: Color(0xFF8994A5))),
-            ],
-          ),
-        ),
-        TextButton(onPressed: () {}, child: const Text('مشاهده همه', style: TextStyle(fontSize: 11))),
+        Text(title, style: const TextStyle(color: _white, fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
       ],
     );
   }
 }
 
-class _SummaryCard extends StatelessWidget {
+class _TodayCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
   final String caption;
-  final Color color;
-  final double progress;
+  final String? unit;
+  final double? progress;
+  final Color accent;
 
-  const _SummaryCard({required this.icon, required this.title, required this.value, required this.caption, required this.color, required this.progress});
+  const _TodayCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.caption,
+    required this.progress,
+    required this.accent,
+    this.unit,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      constraints: const BoxConstraints(minHeight: 145),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFF0F2F6))),
+      decoration: BoxDecoration(
+        color: _surface,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: _line),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(width: 34, height: 34, decoration: BoxDecoration(color: color.withValues(alpha: .11), borderRadius: BorderRadius.circular(11)), child: Icon(icon, size: 19, color: color)),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .11),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: accent, size: 18),
+              ),
               const Spacer(),
-              Icon(Icons.more_horiz, size: 19, color: Colors.blueGrey.shade200),
+              if (progress != null)
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: CircularProgressIndicator(
+                    value: progress!.clamp(0, 1).toDouble(),
+                    strokeWidth: 2.5,
+                    backgroundColor: _raised,
+                    valueColor: AlwaysStoppedAnimation(accent),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontSize: 12, color: Color(0xFF758196), fontWeight: FontWeight.w500)),
-          const SizedBox(height: 5),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, color: AppColors.dark, fontWeight: FontWeight.w800)),
+          Text(title, style: const TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: _white, fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (unit != null) ...[
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(unit!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 9)),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 3),
-          Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF9AA4B3))),
-          const SizedBox(height: 11),
-          ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 4, backgroundColor: color.withValues(alpha: .12), valueColor: AlwaysStoppedAnimation(color))),
+          Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _subtle, fontSize: 9)),
         ],
       ),
     );
   }
 }
 
-class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard();
+class _MacroSummary extends StatelessWidget {
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  const _MacroSummary({required this.protein, required this.carbs, required this.fat});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFF0F2F6))),
-      child: Column(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      decoration: BoxDecoration(
+        color: _raised,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _line.withValues(alpha: .8)),
+      ),
+      child: Row(
         children: [
-          _ScheduleRow(time: '۰۸:۰۰', title: 'شروع بازه‌ی فستینگ', subtitle: 'پروتکل ۱۶:۸', icon: Icons.bedtime_outlined, tint: const Color(0xFFECEFFF), color: const Color(0xFF6977E8), done: true),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: Color(0xFFF0F2F6))),
-          _ScheduleRow(time: '۱۷:۳۰', title: 'تمرین قدرتی', subtitle: 'بالاتنه • ۳۰ دقیقه', icon: Icons.fitness_center, tint: const Color(0xFFE4F7F0), color: const Color(0xFF21A981)),
-          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: Color(0xFFF0F2F6))),
-          _ScheduleRow(time: '۲۰:۰۰', title: 'ثبت شام', subtitle: 'یادت نره وعده‌ات رو ثبت کنی', icon: Icons.restaurant_outlined, tint: const Color(0xFFFFEDF3), color: const Color(0xFFE56A96)),
+          const Expanded(
+            child: Text('درشت‌مغذی‌های امروز', style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w600)),
+          ),
+          _MacroValue(label: 'پ', value: protein, color: const Color(0xFFF4F1E8)),
+          const SizedBox(width: 14),
+          _MacroValue(label: 'ک', value: carbs, color: const Color(0xFFB8BBC2)),
+          const SizedBox(width: 14),
+          _MacroValue(label: 'چ', value: fat, color: const Color(0xFFB8BBC2)),
         ],
       ),
     );
   }
 }
 
-class _ScheduleRow extends StatelessWidget {
-  final String time;
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color tint;
+class _MacroValue extends StatelessWidget {
+  final String label;
+  final double value;
   final Color color;
-  final bool done;
-
-  const _ScheduleRow({required this.time, required this.title, required this.subtitle, required this.icon, required this.tint, required this.color, this.done = false});
+  const _MacroValue({required this.label, required this.value, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(width: 45, child: Text(time, style: const TextStyle(color: Color(0xFF8E99A9), fontSize: 10, fontWeight: FontWeight.w600))),
-        const SizedBox(width: 10),
-        Container(width: 39, height: 39, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(13)), child: Icon(icon, size: 19, color: color)),
-        const SizedBox(width: 11),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.dark)), const SizedBox(height: 3), Text(subtitle, style: const TextStyle(fontSize: 10, color: Color(0xFF929CAB)))])),
-        if (done) const Icon(Icons.check_circle_rounded, size: 19, color: AppColors.success) else Icon(Icons.chevron_left_rounded, color: Colors.blueGrey.shade200),
+        Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700)),
+        const SizedBox(width: 4),
+        Text('${_faDigits(value.toStringAsFixed(0))}g', style: const TextStyle(color: _white, fontSize: 11, fontWeight: FontWeight.w600)),
       ],
     );
   }
 }
 
-class _MotivationCard extends StatelessWidget {
-  const _MotivationCard();
+String _displayName(String? name) =>
+    name == null || name.trim().isEmpty ? 'قهرمان' : name.trim();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: const Color(0xFFFFF7E8), borderRadius: BorderRadius.circular(18)),
-      child: const Row(
-        children: [
-          Icon(Icons.wb_sunny_outlined, color: Color(0xFFE9A332), size: 24),
-          SizedBox(width: 12),
-          Expanded(child: Text('«پیشرفت‌های کوچک، در طول زمان به نتایج بزرگ تبدیل می‌شوند.»', style: TextStyle(color: Color(0xFF7A684A), fontSize: 11, height: 1.7, fontWeight: FontWeight.w500))),
-        ],
-      ),
-    );
-  }
+String _formatDuration(Duration duration) {
+  if (duration.isNegative) return 'پایان‌یافته';
+  final hours = duration.inHours.toString().padLeft(2, '0');
+  final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+  return _faDigits('$hours:$minutes');
+}
+
+String _relativeDate(DateTime? date) {
+  if (date == null) return 'هنوز ثبت نشده';
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final recorded = DateTime(date.year, date.month, date.day);
+  final days = today.difference(recorded).inDays;
+  if (days <= 0) return 'آخرین ثبت · امروز';
+  if (days == 1) return 'آخرین ثبت · دیروز';
+  return 'آخرین ثبت · ${_faDigits('$days')} روز پیش';
+}
+
+String _weekdayLetter(int weekday) => const ['', 'د', 'س', 'چ', 'پ', 'ج', 'ش', 'ی'][weekday];
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+String _faDigits(String value) {
+  const latin = '0123456789';
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  return value.split('').map((character) {
+    final index = latin.indexOf(character);
+    return index < 0 ? character : persian[index];
+  }).join();
 }
