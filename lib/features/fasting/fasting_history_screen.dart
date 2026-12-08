@@ -127,7 +127,7 @@ class _FastingHistoryCard extends StatelessWidget {
             children: [
               Text('${_faDigits(hours.toString())}س ${_faDigits(minutes.toString())}د', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              Text('مدت واقعی', style: const TextStyle(color: AppColors.muted, fontSize: 10)),
+              const Text('مدت واقعی', style: TextStyle(color: AppColors.muted, fontSize: 10)),
             ],
           ),
         ],
