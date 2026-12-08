@@ -302,6 +302,15 @@ double? _parseDouble(String raw) {
   return double.tryParse(value);
 }
 
+String _faDigits(String value) {
+  const latin = '0123456789';
+  const persian = '۰۱۲۳۴۵۶۷۸۹';
+  return value.split('').map((character) {
+    final index = latin.indexOf(character);
+    return index < 0 ? character : persian[index];
+  }).join();
+}
+
 String _normalizeDigits(String value) {
   const persian = '۰۱۲۳۴۵۶۷۸۹';
   const arabic = '٠١٢٣٤٥٦٧٨٩';
