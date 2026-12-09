@@ -50,8 +50,15 @@ void main() {
     expect(find.descendant(of: navigation, matching: find.text('عادت‌ها')), findsNothing);
     expect(find.text('عادت‌ها'), findsNothing);
 
-    await tester.scrollUntilVisible(find.text('مدیریت وزن'), 250, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('مدیریت وزن'));
+    final weightShortcut = find.text('مدیریت وزن');
+    await tester.scrollUntilVisible(
+      weightShortcut,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(weightShortcut);
+    await tester.pumpAndSettle();
+    await tester.tap(weightShortcut);
     await tester.pumpAndSettle();
     expect(find.text('روند وزن'), findsOneWidget);
     expect(find.text('ثبت وزن'), findsOneWidget);

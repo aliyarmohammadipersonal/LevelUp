@@ -29,7 +29,9 @@ void main() {
     expect(notifier.state.goalMl, 2500);
     await notifier.addWater(250);
     expect(notifier.state.totalMl, 650);
-    final newestId = notifier.state.entries.first.id;
+    final newestId = notifier.state.entries.map((entry) => entry.id).reduce(
+          (first, second) => first > second ? first : second,
+        );
     await notifier.deleteEntry(newestId);
     expect(notifier.state.totalMl, 400);
 
