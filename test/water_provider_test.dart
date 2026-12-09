@@ -24,6 +24,11 @@ void main() {
     await notifier.load();
     expect(notifier.state.totalMl, 400);
     expect(notifier.state.goalMl, 2000);
+    final history = await notifier.loadHistory(days: 7);
+    expect(history, hasLength(7));
+    expect(history[5].totalMl, 900);
+    expect(history[6].totalMl, 400);
+    expect(history.first.totalMl, 0);
 
     await notifier.saveGoal(2500);
     expect(notifier.state.goalMl, 2500);

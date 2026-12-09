@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import 'water_history_screen.dart';
 import 'water_provider.dart';
 
 class WaterTrackerCard extends ConsumerWidget {
@@ -68,6 +69,16 @@ class WaterTrackerCard extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => const WaterHistoryScreen()),
+              ),
+              icon: const Icon(Icons.history_rounded, size: 18),
+              label: const Text('تاریخچه‌ی ۷ و ۳۰ روزه'),
+            ),
           ),
           if (water.entries.isNotEmpty) ...[
             const SizedBox(height: 8),

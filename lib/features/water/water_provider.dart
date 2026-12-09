@@ -18,6 +18,13 @@ class WaterTrackerState {
   double get progress => goalMl <= 0 ? 0 : (totalMl / goalMl).clamp(0, 1).toDouble();
 }
 
+class WaterDaySummary {
+  final DateTime date;
+  final int totalMl;
+
+  const WaterDaySummary({required this.date, required this.totalMl});
+}
+
 class WaterTrackerNotifier extends StateNotifier<WaterTrackerState> {
   final AppDatabase db;
   final DateTime Function() clock;
@@ -45,6 +52,31 @@ class WaterTrackerNotifier extends StateNotifier<WaterTrackerState> {
       goalMl: profiles.isEmpty ? 2000 : profiles.first.dailyWaterGoalMl,
       isLoading: false,
     );
+  }
+
+  Future<List<WaterDaySummary>> loadHistory({int days = 7}) async {
+    if (days < 1 || days > 90) {
+      throw ArgumentError.value(days, 'days', 'Must be between 1 and 90');
+    }
+    final now = clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final allEntries = await (db.select(db.waterLogs)
+          ..orderBy([(row) => OrderingTerm.desc(row.consumedAt)]))
+        .get();
+    final totalsByDay = <String, int>{};
+    for (final entry in allEntries) {
+      final local = entry.consumedAt.toLocal();
+      final key = _dateKey(DateTime(local.year, local.month, local.day));
+      totalsByDay.update(key, (total) => total + entry.volumeMl,
+          ifAbsent: () => entry.volumeMl);
+    }
+    return List.generate(days, (index) {
+      final date = DateTime(today.year, today.month, today.day - (days - index - 1));
+      return WaterDaySummary(
+        date: date,
+        totalMl: totalsByDay[_dateKey(date)] ?? 0,
+      );
+    });
   }
 
   Future<void> addWater(int volumeMl) async {
@@ -77,6 +109,9 @@ class WaterTrackerNotifier extends StateNotifier<WaterTrackerState> {
     await load();
   }
 }
+
+String _dateKey(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
 final waterTrackerProvider =
     StateNotifierProvider<WaterTrackerNotifier, WaterTrackerState>((ref) {
