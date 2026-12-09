@@ -28,6 +28,7 @@ void main() {
     await _pumpApp(tester);
 
     expect(find.text('سلام، قهرمان!'), findsOneWidget);
+    expect(find.textContaining('علی یارمحمدی'), findsNWidgets(2));
     expect(find.text('برنامه‌های تمرینی'), findsOneWidget);
     expect(find.text('تحرکت در هفته'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -72,5 +73,15 @@ void main() {
     expect(find.text('تمرین‌ها'), findsOneWidget);
     expect(find.text('فعالیت هفتگی'), findsOneWidget);
     expect(find.text('برنامه‌های من'), findsOneWidget);
+    expect(find.textContaining('علی یارمحمدی'), findsOneWidget);
+  });
+
+  testWidgets('copyright attribution remains visible on pushed pages', (WidgetTester tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byTooltip('پشتیبان‌گیری و بازیابی'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('پشتیبان‌گیری و بازیابی'), findsOneWidget);
+    expect(find.textContaining('علی یارمحمدی'), findsOneWidget);
   });
 }

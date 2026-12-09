@@ -8,6 +8,7 @@ import '../workout/workout_provider.dart';
 import 'weight_shortcut.dart';
 import '../settings/data_backup_screen.dart';
 import '../water/water_tracker_card.dart';
+import '../../shared/widgets/copyright_attribution.dart';
 
 const _ink = AppColors.background;
 const _surface = AppColors.surface;
@@ -67,6 +68,8 @@ class DashboardScreen extends ConsumerWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(height: 9),
+            const CopyrightBadge(),
             const SizedBox(height: 20),
             Row(
               children: [
