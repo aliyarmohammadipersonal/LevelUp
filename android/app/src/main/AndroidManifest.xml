@@ -2,7 +2,8 @@
     <application
         android:label="LevelUp"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -31,8 +32,4 @@
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
-    <!-- Required to schedule exact reminders with flutter_local_notifications on Android 12+ -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 </manifest>

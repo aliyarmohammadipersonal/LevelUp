@@ -1,7 +1,7 @@
 name: levelup_app
 description: "LevelUp - همراه فارسی برای تمرین، تغذیه، فستینگ و پیگیری پیشرفت بدن"
 publish_to: 'none'
-version: 0.1.0
+version: 0.1.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -31,8 +31,6 @@ dependencies:
   shamsi_date: ^1.1.0          # تبدیل تاریخ میلادی/شمسی
   cupertino_icons: ^1.0.8
 
-  # Notifications (یادآوری هوشمند)
-  flutter_local_notifications: ^17.2.2
 
 dev_dependencies:
   flutter_test:

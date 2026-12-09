@@ -7,4 +7,6 @@ build/
 .idea/
 ios/Pods/
 android/.gradle/
+android/key.properties
+android/app/upload-keystore.jks
 *.g.dart.bak

@@ -5,6 +5,25 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val signingPropertiesFile = rootProject.file("key.properties")
+val signingProperties = java.util.Properties().apply {
+    if (signingPropertiesFile.exists()) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
+val signingPropertyNames = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingSigningProperties = signingPropertyNames.filter {
+    signingProperties.getProperty(it).isNullOrBlank()
+}
+if (signingPropertiesFile.exists() && missingSigningProperties.isNotEmpty()) {
+    throw GradleException("Missing Android signing properties: ${missingSigningProperties.joinToString()}")
+}
+val releaseSigningConfigured = missingSigningProperties.isEmpty()
+if (releaseSigningConfigured && signingPropertiesFile.exists() &&
+    !rootProject.file(signingProperties.getProperty("storeFile")).exists()) {
+    throw GradleException("Android upload keystore file was not found.")
+}
+
 android {
     namespace = "com.bigblackcat.levelup"
     compileSdk = flutter.compileSdkVersion
@@ -30,11 +49,25 @@ android {
         multiDexEnabled = true
     }
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for production release builds.
-            // Signed with the debug key for now so `flutter build apk --release` works out of the box.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never silently sign a store release with the debug key.
+            signingConfig = if (releaseSigningConfigured) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
             isMinifyEnabled = false
             isShrinkResources = false
         }

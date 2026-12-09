@@ -1,4 +1,4 @@
-name: Build LevelUp APK
+name: Verify LevelUp and prepare Android release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Verify and build debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -32,6 +32,14 @@ jobs:
 
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Upload resolved lockfile for release preparation
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LevelUp-resolved-pubspec-lock
+          path: pubspec.lock
+          retention-days: 7
 
       - name: Generate code
         run: dart run build_runner build --delete-conflicting-outputs
@@ -86,12 +94,12 @@ jobs:
           fi
           exit "$test_status"
 
-      - name: Build APK
+      - name: Build debug APK for testing
         id: apk
         shell: bash
         run: |
           set +e
-          flutter build apk --release --verbose > apk-output.txt 2>&1
+          flutter build apk --debug --verbose > apk-output.txt 2>&1
           apk_status=$?
           cat apk-output.txt
           if [ "$apk_status" -ne 0 ]; then
@@ -118,9 +126,83 @@ jobs:
           fi
           exit "$apk_status"
 
-      - name: Upload APK
+      - name: Upload debug APK
         if: always() && steps.apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: LevelUp-release.apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: LevelUp-debug.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+
+
+  release-aab:
+    name: Build signed Play Store AAB
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.4"
+          channel: stable
+          cache: true
+
+      - name: Get dependencies and generate Drift code
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Configure Play upload signing
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::The Android signing secret $name is required when a keystore is configured."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storeFile=app/upload-keystore.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed Play Store AAB
+        id: aab
+        if: steps.signing.outputs.configured == 'true'
+        run: flutter build appbundle --release
+
+      - name: Explain missing signing setup
+        if: steps.signing.outputs.configured != 'true'
+        run: echo "AAB skipped. Configure the four Android signing secrets described in docs/release/play-store-preflight.fa.md."
+
+      - name: Upload signed Play Store AAB
+        if: ${{ always() && steps.aab.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: LevelUp-play-store-aab
+          path: build/app/outputs/bundle/release/app-release.aab
