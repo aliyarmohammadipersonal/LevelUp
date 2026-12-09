@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -6,10 +8,9 @@ plugins {
 }
 
 val signingPropertiesFile = rootProject.file("key.properties")
-val signingProperties = java.util.Properties().apply {
-    if (signingPropertiesFile.exists()) {
-        signingPropertiesFile.inputStream().use { load(it) }
-    }
+val signingProperties = Properties()
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.inputStream().use { signingProperties.load(it) }
 }
 val signingPropertyNames = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
 val missingSigningProperties = signingPropertyNames.filter {

@@ -33,14 +33,6 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Upload resolved lockfile for release preparation
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: LevelUp-resolved-pubspec-lock
-          path: pubspec.lock
-          retention-days: 7
-
       - name: Generate code
         run: dart run build_runner build --delete-conflicting-outputs
 
