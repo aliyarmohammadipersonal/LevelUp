@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      drive_upload_session_uri:
-        description: One-time Google Drive upload session URI for transferring the debug APK
-        required: false
-        type: string
 
 jobs:
   build:
@@ -130,91 +125,6 @@ jobs:
           name: LevelUp-debug.apk
           path: build/app/outputs/flutter-apk/app-debug.apk
 
-
-  upload-debug-apk-to-drive:
-    name: One-time debug APK upload to Google Drive
-    if: github.event_name == 'workflow_dispatch' && inputs.drive_upload_session_uri != ''
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Mask one-time Drive upload session URI
-        env:
-          DRIVE_UPLOAD_SESSION_URI: ${{ inputs.drive_upload_session_uri }}
-        run: echo "::add-mask::$DRIVE_UPLOAD_SESSION_URI"
-
-      - name: Download this run's debug APK
-        uses: actions/download-artifact@v4
-        with:
-          name: LevelUp-debug.apk
-          path: artifact
-
-      - name: Upload APK to Google Drive
-        env:
-          DRIVE_UPLOAD_SESSION_URI: ${{ inputs.drive_upload_session_uri }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import urllib.error
-          import urllib.request
-          from pathlib import Path
-
-          apk = Path('artifact/app-debug.apk')
-          if not apk.is_file() or apk.stat().st_size == 0:
-              raise SystemExit('Downloaded APK is missing or empty')
-
-          session_uri = os.environ.get('DRIVE_UPLOAD_SESSION_URI', '')
-          if not session_uri.startswith('https://www.googleapis.com/upload/drive/v3/files?'):
-              raise SystemExit('Drive upload session is missing or invalid')
-
-          total_size = apk.stat().st_size
-          chunk_size = 256 * 1024
-          offset = 0
-          result = None
-          with apk.open('rb') as source:
-              while offset < total_size:
-                  chunk = source.read(chunk_size)
-                  final_chunk = offset + len(chunk) == total_size
-                  command = 'upload, finalize' if final_chunk else 'upload'
-                  request = urllib.request.Request(
-                      session_uri,
-                      data=chunk,
-                      method='PUT',
-                      headers={
-                          'Content-Type': 'application/octet-stream',
-                          'Content-Length': str(len(chunk)),
-                          'X-Goog-Upload-Offset': str(offset),
-                          'X-Goog-Upload-Command': command,
-                          'X-Goog-Upload-Total-Size': str(total_size),
-                      },
-                  )
-                  try:
-                      response = urllib.request.urlopen(request, timeout=120)
-                  except urllib.error.HTTPError as error:
-                      if error.code != 308:
-                          raise SystemExit(f'Drive upload failed (HTTP {error.code})')
-                      response = error
-                  with response:
-                      body = response.read()
-                      status = response.headers.get('X-Goog-Upload-Status')
-                      if final_chunk:
-                          if status != 'final':
-                              raise SystemExit(f'Final upload did not complete (status={status!r})')
-                          result = json.loads(body.decode('utf-8'))
-                      elif status != 'active':
-                          raise SystemExit(f'Upload session stopped unexpectedly (status={status!r})')
-                  offset += len(chunk)
-                  print(f'Uploaded {offset} of {total_size} bytes')
-
-          if not result or not result.get('id'):
-              raise SystemExit('Drive did not return a file ID')
-          print(json.dumps({
-              'id': result.get('id'),
-              'name': result.get('name'),
-              'mimeType': result.get('mimeType'),
-              'webViewLink': result.get('webViewLink'),
-          }, ensure_ascii=False))
-          PY
 
   release-aab:
     name: Build signed Play Store AAB
