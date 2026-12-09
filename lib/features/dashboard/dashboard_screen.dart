@@ -6,6 +6,7 @@ import '../nutrition/nutrition_provider.dart';
 import '../weight/weight_provider.dart';
 import '../workout/workout_provider.dart';
 import 'weight_shortcut.dart';
+import '../settings/data_backup_screen.dart';
 
 const _ink = AppColors.background;
 const _surface = AppColors.surface;
@@ -41,7 +42,11 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-            const _BrandHeader(),
+            _BrandHeader(
+              onSettings: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(builder: (_) => const DataBackupScreen()),
+              ),
+            ),
             const SizedBox(height: 26),
             const Text(
               'یک قدم بهتر از دیروز',
@@ -171,7 +176,9 @@ class DashboardScreen extends ConsumerWidget {
 }
 
 class _BrandHeader extends StatelessWidget {
-  const _BrandHeader();
+  final VoidCallback onSettings;
+
+  const _BrandHeader({required this.onSettings});
 
   @override
   Widget build(BuildContext context) {
@@ -197,6 +204,11 @@ class _BrandHeader extends StatelessWidget {
           style: TextStyle(color: _accent, fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const Spacer(),
+        IconButton(
+          tooltip: 'پشتیبان‌گیری و بازیابی',
+          onPressed: onSettings,
+          icon: const Icon(Icons.settings_backup_restore_rounded, color: _muted, size: 20),
+        ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
