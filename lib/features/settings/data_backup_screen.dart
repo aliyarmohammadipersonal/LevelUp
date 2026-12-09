@@ -12,6 +12,7 @@ import '../fasting/fasting_provider.dart';
 import '../nutrition/nutrition_provider.dart';
 import '../weight/weight_provider.dart';
 import '../workout/workout_provider.dart';
+import '../water/water_provider.dart';
 
 class DataBackupScreen extends ConsumerStatefulWidget {
   const DataBackupScreen({super.key});
@@ -91,6 +92,7 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
       ref.invalidate(nutritionProvider);
       ref.invalidate(weightTrackerProvider);
       ref.invalidate(workoutProvider);
+      ref.invalidate(waterTrackerProvider);
       _showMessage('بازیابی انجام شد؛ اطلاعات برنامه به‌روز شد.');
     } on FormatException catch (error) {
       _showMessage(error.message);
@@ -138,7 +140,7 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
           _BackupActionCard(
             icon: Icons.upload_file_rounded,
             title: 'ساخت فایل پشتیبان',
-            description: 'خروجی JSON از پروفایل، وزن، وعده‌ها، فست‌ها، تمرین‌ها و داده‌های قدیمی عادت‌ها.',
+            description: 'خروجی JSON از پروفایل، وزن، آب، وعده‌ها، فست‌ها، تمرین‌ها و داده‌های قدیمی عادت‌ها.',
             buttonText: 'ساخت و اشتراک‌گذاری',
             onPressed: _isBusy ? null : _createBackup,
           ),

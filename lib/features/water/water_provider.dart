@@ -1,0 +1,83 @@
+import 'package:drift/drift.dart' show OrderingTerm, Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/database/app_database.dart';
+import '../../core/providers/database_provider.dart';
+
+class WaterTrackerState {
+  final List<WaterLog> entries;
+  final int goalMl;
+  final bool isLoading;
+
+  const WaterTrackerState({
+    this.entries = const [],
+    this.goalMl = 2000,
+    this.isLoading = true,
+  });
+
+  int get totalMl => entries.fold(0, (total, entry) => total + entry.volumeMl);
+  double get progress => goalMl <= 0 ? 0 : (totalMl / goalMl).clamp(0, 1).toDouble();
+}
+
+class WaterTrackerNotifier extends StateNotifier<WaterTrackerState> {
+  final AppDatabase db;
+  final DateTime Function() clock;
+
+  WaterTrackerNotifier(this.db, {DateTime Function()? clock})
+      : clock = clock ?? DateTime.now,
+        super(const WaterTrackerState()) {
+    load();
+  }
+
+  Future<void> load() async {
+    final now = clock();
+    final start = DateTime(now.year, now.month, now.day);
+    final end = DateTime(now.year, now.month, now.day + 1);
+    final entries = await (db.select(db.waterLogs)
+          ..where((row) =>
+              row.consumedAt.isBiggerOrEqualValue(start) &
+              row.consumedAt.isSmallerThanValue(end))
+          ..orderBy([(row) => OrderingTerm.desc(row.consumedAt)]))
+        .get();
+    final profiles = await db.select(db.userProfiles).get();
+    state = WaterTrackerState(
+      entries: entries,
+      goalMl: profiles.isEmpty ? 2000 : profiles.first.dailyWaterGoalMl,
+      isLoading: false,
+    );
+  }
+
+  Future<void> addWater(int volumeMl) async {
+    if (volumeMl < 1 || volumeMl > 5000) return;
+    await db.into(db.waterLogs).insert(
+          WaterLogsCompanion.insert(volumeMl: volumeMl, consumedAt: Value(clock())),
+        );
+    await load();
+  }
+
+  Future<void> deleteEntry(int id) async {
+    await (db.delete(db.waterLogs)..where((row) => row.id.equals(id))).go();
+    await load();
+  }
+
+  Future<void> saveGoal(int goalMl) async {
+    if (goalMl < 250 || goalMl > 10000) return;
+    final profiles = await db.select(db.userProfiles).get();
+    if (profiles.isEmpty) {
+      await db.into(db.userProfiles).insert(
+            UserProfilesCompanion.insert(
+              name: 'کاربر',
+              dailyWaterGoalMl: Value(goalMl),
+            ),
+          );
+    } else {
+      await (db.update(db.userProfiles)..where((row) => row.id.equals(profiles.first.id)))
+          .write(UserProfilesCompanion(dailyWaterGoalMl: Value(goalMl)));
+    }
+    await load();
+  }
+}
+
+final waterTrackerProvider =
+    StateNotifierProvider<WaterTrackerNotifier, WaterTrackerState>((ref) {
+  return WaterTrackerNotifier(ref.watch(databaseProvider));
+});

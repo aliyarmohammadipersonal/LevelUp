@@ -107,6 +107,12 @@ class WeightLogs extends Table {
   RealColumn get weightKg => real()();
 }
 
+class WaterLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get volumeMl => integer()();
+  DateTimeColumn get consumedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 @DriftDatabase(tables: [
   FastingSessions,
   Habits,
@@ -118,18 +124,20 @@ class WeightLogs extends Table {
   Meals,
   UserProfiles,
   WeightLogs,
+  WaterLogs,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async => m.createAll(),
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(workoutSetLogs);
+          if (from < 3) await m.createTable(waterLogs);
         },
       );
 }

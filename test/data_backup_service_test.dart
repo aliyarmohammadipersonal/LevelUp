@@ -61,6 +61,9 @@ void main() {
           UserProfilesCompanion.insert(name: 'کاربر', weightKg: const Value(70)),
         );
     await source.into(source.weightLogs).insert(WeightLogsCompanion.insert(date: now, weightKg: 70));
+    await source.into(source.waterLogs).insert(
+          WaterLogsCompanion.insert(volumeMl: 500, consumedAt: Value(now)),
+        );
 
     await target.into(target.meals).insert(
           MealsCompanion.insert(name: 'داده‌ی قبلی', mealType: 'snack', date: now, calories: 1),
@@ -68,11 +71,11 @@ void main() {
     final service = DataBackupService(source);
     final contents = await service.createBackup();
     final summary = service.inspectBackup(contents);
-    expect(summary.totalRows, 10);
+    expect(summary.totalRows, 11);
     expect(summary.rowCounts['habitCompletions'], 1);
 
     final restored = await DataBackupService(target).restoreBackup(contents);
-    expect(restored.totalRows, 10);
+    expect(restored.totalRows, 11);
     expect((await target.select(target.fastingSessions).get()).single.id, fastingId);
     expect((await target.select(target.habits).get()).single.title, 'legacy habit');
     expect((await target.select(target.workoutPlans).get()).single.id, planId);
@@ -82,6 +85,7 @@ void main() {
     expect((await target.select(target.meals).get()).single.name, 'ناهار');
     expect((await target.select(target.userProfiles).get()).single.weightKg, 70);
     expect((await target.select(target.weightLogs).get()).single.weightKg, 70);
+    expect((await target.select(target.waterLogs).get()).single.volumeMl, 500);
   });
 
   test('invalid references are rejected before replacing existing data', () async {
@@ -112,6 +116,7 @@ void main() {
         'meals': [],
         'userProfiles': [],
         'weightLogs': [],
+        'waterLogs': [],
       },
     };
 

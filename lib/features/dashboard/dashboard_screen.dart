@@ -7,6 +7,8 @@ import '../weight/weight_provider.dart';
 import '../workout/workout_provider.dart';
 import 'weight_shortcut.dart';
 import '../settings/data_backup_screen.dart';
+import '../water/water_provider.dart';
+import '../water/water_tracker_card.dart';
 
 const _ink = AppColors.background;
 const _surface = AppColors.surface;
@@ -166,6 +168,8 @@ class DashboardScreen extends ConsumerWidget {
               carbs: nutrition.totalCarbs,
               fat: nutrition.totalFat,
             ),
+            const SizedBox(height: 14),
+            const WaterTrackerCard(),
             const SizedBox(height: 14),
             const WeightShortcut(),
           ],

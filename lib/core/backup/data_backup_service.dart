@@ -14,7 +14,7 @@ class BackupSummary {
 /// Versioned JSON backup for every local table, including legacy habit data.
 class DataBackupService {
   static const formatName = 'levelup-local-backup';
-  static const formatVersion = 1;
+  static const formatVersion = 2;
   static const maxBackupCharacters = 25 * 1024 * 1024;
 
   final AppDatabase database;
@@ -120,6 +120,13 @@ class DataBackupService {
                 'id': row.id,
                 'date': row.date.toIso8601String(),
                 'weightKg': row.weightKg,
+              })
+          .toList(),
+      'waterLogs': (await database.select(database.waterLogs).get())
+          .map((row) => {
+                'id': row.id,
+                'volumeMl': row.volumeMl,
+                'consumedAt': row.consumedAt.toIso8601String(),
               })
           .toList(),
     };
@@ -229,6 +236,11 @@ class DataBackupService {
           date: _date(row, 'date'),
           weightKg: _double(row, 'weightKg'),
         )).toList();
+    final waterLogs = _rows(data, 'waterLogs').map((row) => WaterLogsCompanion.insert(
+          id: Value(_int(row, 'id')),
+          volumeMl: _int(row, 'volumeMl'),
+          consumedAt: Value(_date(row, 'consumedAt')),
+        )).toList();
 
     _validateReferences(data);
     await database.transaction(() async {
@@ -242,6 +254,7 @@ class DataBackupService {
       await database.delete(database.meals).go();
       await database.delete(database.userProfiles).go();
       await database.delete(database.weightLogs).go();
+      await database.delete(database.waterLogs).go();
 
       for (final row in fasting) {
         await database.into(database.fastingSessions).insert(row);
@@ -257,6 +270,9 @@ class DataBackupService {
       }
       for (final row in weightLogs) {
         await database.into(database.weightLogs).insert(row);
+      }
+      for (final row in waterLogs) {
+        await database.into(database.waterLogs).insert(row);
       }
       for (final row in meals) {
         await database.into(database.meals).insert(row);
@@ -282,9 +298,11 @@ class DataBackupService {
       throw const FormatException('فایل پشتیبان بیش از اندازه بزرگ است.');
     }
     final decoded = jsonDecode(contents);
-    if (decoded is! Map<String, dynamic> ||
-        decoded['format'] != formatName ||
-        decoded['formatVersion'] != formatVersion) {
+    if (decoded is! Map<String, dynamic> || decoded['format'] != formatName) {
+      throw const FormatException('قالب یا نسخه‌ی فایل پشتیبان پشتیبانی نمی‌شود.');
+    }
+    final version = decoded['formatVersion'];
+    if (version != 1 && version != formatVersion) {
       throw const FormatException('قالب یا نسخه‌ی فایل پشتیبان پشتیبانی نمی‌شود.');
     }
     final createdAt = DateTime.tryParse(decoded['createdAt']?.toString() ?? '');
@@ -303,11 +321,13 @@ class DataBackupService {
       'meals',
       'userProfiles',
       'weightLogs',
+      'waterLogs',
     ];
     final data = <String, List<Map<String, dynamic>>>{};
     var totalRows = 0;
     for (final tableName in tableNames) {
-      final rows = rawData[tableName];
+      final rows = rawData[tableName] ??
+          (tableName == 'waterLogs' && version == 1 ? <dynamic>[] : null);
       if (rows is! List || rows.length > 100000) {
         throw FormatException('بخش $tableName در فایل پشتیبان معتبر نیست.');
       }
@@ -406,6 +426,14 @@ class DataBackupService {
       _int(row, 'id');
       _date(row, 'date');
       _double(row, 'weightKg');
+    }
+    for (final row in _rows(data, 'waterLogs')) {
+      _int(row, 'id');
+      final volume = _int(row, 'volumeMl');
+      if (volume < 1 || volume > 5000) {
+        throw const FormatException('حجم ثبت آب در فایل پشتیبان معتبر نیست.');
+      }
+      _date(row, 'consumedAt');
     }
     for (final tableName in data.keys) {
       _ids(data, tableName);
