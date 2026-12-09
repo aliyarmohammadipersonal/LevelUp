@@ -32,12 +32,13 @@ class WaterTrackerNotifier extends StateNotifier<WaterTrackerState> {
     final now = clock();
     final start = DateTime(now.year, now.month, now.day);
     final end = DateTime(now.year, now.month, now.day + 1);
-    final entries = await (db.select(db.waterLogs)
-          ..where((row) =>
-              row.consumedAt.isBiggerOrEqualValue(start) &
-              row.consumedAt.isSmallerThanValue(end))
+    final allEntries = await (db.select(db.waterLogs)
           ..orderBy([(row) => OrderingTerm.desc(row.consumedAt)]))
         .get();
+    final entries = allEntries.where((entry) {
+      final localTime = entry.consumedAt.toLocal();
+      return !localTime.isBefore(start) && localTime.isBefore(end);
+    }).toList();
     final profiles = await db.select(db.userProfiles).get();
     state = WaterTrackerState(
       entries: entries,
